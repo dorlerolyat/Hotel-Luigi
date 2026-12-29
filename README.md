@@ -17,7 +17,27 @@ A native PC port of *Luigi's Mansion 3*, built by static recompilation: the Swit
 on your PC, compiled, and linked against a native runtime (Vulkan 1.3 for the GPU; SDL3 for windowing, audio, and
 controllers). It is not an emulator and contains nothing from the game—you build it locally from your own copy.
 
-**Platforms:** Linux (x86-64, glibc 2.35+) and Windows (10/11, x86-64), with a Vulkan 1.3–capable GPU and driver.
+**Platforms:** **PlayStation 5** (native static recompilation in this fork, branch `ps5`), Linux (x86-64, glibc 2.35+), and Windows (10/11, x86-64).
+
+## Native PS5 Port (This Fork — `ps5`)
+
+This fork adds a **native PlayStation 5 static recompilation** of *Luigi's Mansion 3* (`v1.4.0`) — **not Switch emulation**. It runs as a single statically linked, signed PS5 title (`PPSA99413`) directly on Mesa RADV Vulkan 1.4.
+
+What's added in `ps5/` (plus the paired `ps5` branch of [`dorlerolyat/Affogato`](https://github.com/dorlerolyat/Affogato)):
+
+- **Native PS5 backend (`ps5/plat_ps5.c`, `ps5/sdl_ps5.c`, `ps5/ps5_main.c`, `ps5/ps5_stubs.c`):**
+  - Virtual memory via `ps5_vrange_*`, 16 KiB-safe `plat_mprotect`, x86-64 System V fibers, static RADV / `glslang` / `libopus` linking
+  - DualSense 1–4 player input (`scePad`) with PlayStation button prompts and rumble; audio via `sceAudioOut` (48 kHz stereo) + static `libopus`
+  - `VK_KHR_display` output (1080p / 1440p / 4K), `VK_EXT_graphics_pipeline_library`, persistent Vulkan shader/pipeline cache
+- **PS5 performance & stability fixes:**
+  - Locked **60 FPS** at native 1080p on real PS5 hardware (`sceKernelReadTsc()` fast clock, `os_idle_poll` sleep + `clock_nanosleep`, 16 KiB software write-watch with VMA-limit guard, O(1) cache path lookup, non-blocking logging opt-in via `HL_PS5_LOG=1`)
+  - Missing `movie::Buffer` / `movie::MediaData` stubs so pre-rendered cutscenes skip cleanly, plus zero-overhead `/data/hotel-luigi/crash.log` diagnostics
+- **Multiplayer DLC Packs 1 & 2 (`nn::aoc` / `MountAddOnContent`):**
+  - New `agbuild extract-dlc` subcommand extracts both PublicData DLC NSPs cleanly into `targets/aoc/1` and `targets/aoc/2`
+  - Native `nn::aoc::ListAddOnContent` and `nn::fs::MountAddOnContent` support (ScareScraper DLC outfits/floors & ScreamPark minigames)
+- **Build pipeline (`ps5/`):** `build_glslang.sh`, `build_lifted.py`, `build_runtime.py`, and `link_ps5.sh` (cross-compiles with Clang 18 / `ps5-payload-sdk` + Mesa RADV for `x86_64-sie-ps5`).
+
+**Source-only repository:** No game files, keys, DLC, lifted C, or compiled `eboot.bin` binaries are included. Build locally from your own legally dumped files.
 
 ## Status
 
