@@ -1,3 +1,4 @@
 [submodule "affogato"]
 	path = affogato
-	url = https://github.com/Zexyen/Affogato
+	url = https://github.com/dorlerolyat/Affogato.git
+	branch = ps5

@@ -6,7 +6,11 @@
 #include "art/xbox_art.h"
 
 static const uint8_t ART[] = {
+#ifdef __PS5__
+#include "embed_xbox_art.inc"
+#else
 #embed "art/xbox_art.bin"
+#endif
 };
 
 typedef struct { int x0, y0, x1, y1; } Ink;

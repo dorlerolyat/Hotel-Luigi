@@ -119,6 +119,35 @@ static void hid_GetNpadState_tick(Ctx *c) {
     if (lm3_debug_on() && lm3_debug_tick(c, *(uint64_t *)(uintptr_t)(out + 8))) memset((void *)(uintptr_t)(out + 8), 0, 0x18);      /* buttons and sticks, as nnhid.c pad_gate */
 }
 
+static void aoc_ListAddOnContent(Ctx *c) {
+    /* int nn::aoc::ListAddOnContent(int *outIndices, int offset, int count) */
+    uint64_t out_addr = A0;
+    int offset = (int)A1, count = (int)A2;
+    const char *aoc = getenv("AG_AOC"), *rom = getenv("AG_ROMFS");
+    char root[512];
+    if (aoc && aoc[0]) snprintf(root, sizeof root, "%s", aoc);
+    else if (rom && rom[0]) snprintf(root, sizeof root, "%s/../aoc", rom);
+    else snprintf(root, sizeof root, "../aoc");
+    int found[32], nfound = 0;
+    for (int idx = 1; idx <= 32 && nfound < 32; idx++) {
+        char sub[560];
+        snprintf(sub, sizeof sub, "%s/%d", root, idx);
+        DWORD attr = GetFileAttributesA(sub);
+        if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY)) found[nfound++] = idx;
+    }
+    int wrote = 0;
+    if (offset < 0) offset = 0;
+    for (int i = offset; i < nfound && wrote < count; i++, wrote++) {
+        if (out_addr) wr32(out_addr + (uint64_t)wrote * 4, (uint32_t)found[i]);
+    }
+    static int logged;
+    if (!logged) {
+        logged = 1;
+        printf("nn::aoc: ListAddOnContent(offset=%d, count=%d) -> %d of %d DLC packs (%s)\n", offset, count, wrote, nfound, root);
+    }
+    RET((uint64_t)wrote);
+}
+
 static const ImportDef lm3_imports[] = {
     {"_ZN2nn3hid6detail21EnqueueVibrationValueERKNS0_21VibrationDeviceHandleERKNS0_14VibrationValueE", hid_EnqueueVibrationValue},
     {"_ZN2nn3hid6detail28FlushEnqueuedVibrationValuesEv", ret0},      /* Result: success */
@@ -156,7 +185,7 @@ static const ImportDef lm3_imports[] = {
     {"_ZN2nn2os21SetDyingMessageRegionEmm", nothing},
     {"_ZN2nn2oe10InitializeEv", nothing},
     {"_ZN2nn2fs12SetAllocatorEPFPvmEPFvS1_mE", nothing},      /* the runtime's nn::fs allocates on the host */
-    {"_ZN2nn3aoc16ListAddOnContentEPiii", ret0},              /* no add-on content installed */
+    {"_ZN2nn3aoc16ListAddOnContentEPiii", aoc_ListAddOnContent},
 };
 
 /* graphics.ini frame_rate = 60 .. 120 and aspect_ratio: the two constants of main's read-only data that the 60 FPS and 21:9

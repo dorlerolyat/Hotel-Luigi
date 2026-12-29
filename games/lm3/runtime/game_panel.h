@@ -2,7 +2,11 @@
  * (../launcher/ui, ../launcher/launcher_art.h). Affogato's pcmenu.c includes this in place of its own look and draws the rows,
  * tabs and texts with it. Russo One: SIL OFL 1.1, OFL-RussoOne.txt. */
 static const unsigned char k_font_head[] = {
+#ifdef __PS5__
+#include "embed_russoone.inc"
+#else
 #embed "RussoOne-pcmenu.ttf"
+#endif
 };
 static stbtt_fontinfo g_f_head;
 static int panel_fonts(void) { return stbtt_InitFont(&g_f_head, k_font_head, stbtt_GetFontOffsetForIndex(k_font_head, 0)); }
